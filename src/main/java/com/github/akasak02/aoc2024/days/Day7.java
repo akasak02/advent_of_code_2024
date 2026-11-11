@@ -1,6 +1,8 @@
 package com.github.akasak02.aoc2024.days;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.BinaryOperator;
 
@@ -8,21 +10,49 @@ public class Day7 extends DaySolution {
     private static final BinaryOperator<Long> sumOper = (a, b) -> a + b;
     private static final BinaryOperator<Long> multOper = (a, b) -> a * b;
     private static final BinaryOperator<Long> concatOper = 
-        (a, b) -> Long.parseLong(String.valueOf(a) + String.valueOf(b));
+        (a, b) -> {
+            String conc = String.valueOf(a).concat(String.valueOf(b));
+            try {
+                long result = Long.parseLong(conc);
+                return result;
+            } catch (NumberFormatException e) {
+                return Long.MIN_VALUE;
+            }
+        };
 
+
+    //all possible operations listed
     private enum Operation {
-        ADD(sumOper),
-        MULTIPLY(multOper),
-        CONCATENATE(concatOper);
+        ADD,
+        MULTIPLY,
+        CONCATENATE;
+    }
 
-        private BinaryOperator<Long> oper;
+    //class will handle generating all possible permutations with repetitions for operations
+    private static class OperationPermutation {        
+        private List<Operation> opers;
 
-        Operation(BinaryOperator<Long> oper) {
-            this.oper = oper;
+        OperationPermutation(int size) {
+            this.opers = new ArrayList<>(Collections.nCopies(size, Operation.ADD));
         }
 
-        public BinaryOperator<Long> getOper() {
-            return this.oper;
+        public List<Operation> getPermutation() {
+            return new ArrayList<>(this.opers);
+        }
+
+        public void nextPermutation() {
+            int carry = 1;
+            int idx = 0;
+            while(idx < this.opers.size() && carry > 0) {
+                int newOperOrd = this.opers.get(idx).ordinal() + carry;
+                this.opers.set(idx, Operation.values()[newOperOrd % Operation.values().length]);
+                carry = newOperOrd / Operation.values().length;
+                idx++;
+            }
+        }
+
+        public int possiblePerms() {
+            return (int)Math.pow(Operation.values().length, this.opers.size());
         }
     }
 
@@ -33,8 +63,6 @@ public class Day7 extends DaySolution {
     private static Long twoOperCalibrate(List<Long> targets, List<List<Long>> partials) {
         long total = 0L;
         long subtotal;
-
-        //boolean[] shouldSum;
 
         for(int idx = 0; idx < targets.size(); idx++) {
 
@@ -66,12 +94,43 @@ public class Day7 extends DaySolution {
 
     private static Long threeOperCalibrate(List<Long> targets, List<List<Long>> partials) {
         long total = 0L;
-        //now I must check for each row every permutation of operations.
-        //TODO: implement permutation generation method
+        OperationPermutation perm;
+        List<Operation> toPerform;
+        for(int instanceIdx = 0; instanceIdx < targets.size(); instanceIdx++) {
+
+            perm = new OperationPermutation(partials.get(instanceIdx).size() - 1);
+            int possible = perm.possiblePerms();
+            
+            for(int permIdx = 0; permIdx < possible; permIdx++) {
+
+                toPerform = perm.getPermutation();
+                long subtotal = partials.get(instanceIdx).get(0);
+
+                for(int gapIdx = 0; gapIdx < toPerform.size(); gapIdx++) {
+                    subtotal = switch (toPerform.get(gapIdx)) {
+                        case ADD -> operate(subtotal, partials.get(instanceIdx).get(gapIdx + 1), sumOper);
+                        case MULTIPLY -> operate(subtotal, partials.get(instanceIdx).get(gapIdx + 1), multOper);
+                        case CONCATENATE -> operate(subtotal, partials.get(instanceIdx).get(gapIdx + 1), concatOper);
+                    };
+
+                    if(subtotal == Long.MIN_VALUE) {
+                        break;
+                    }
+                }
+                
+                if(subtotal == targets.get(instanceIdx)) {
+                    total += subtotal;
+                    break;
+                }
+
+                perm.nextPermutation();
+
+            }
+        }
         return total;
     }
 
-
+    @FunctionalInterface
     private interface CalibrationMethod {
         Long apply(List<Long> targets, List<List<Long>> partials);
     }
@@ -97,8 +156,8 @@ public class Day7 extends DaySolution {
     }
 
     public static String solution2() {
-        List<String> inputData = DaySolution.inputList("testinput.txt");
+        List<String> inputData = DaySolution.inputList("input7.txt");
 
-        return DaySolution.solution2();
+        return calibrate(inputData, Day7::threeOperCalibrate);
     }
 }
