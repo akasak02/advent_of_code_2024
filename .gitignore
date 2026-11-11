@@ -9,4 +9,5 @@ test/
 .github/
 test*
 .vscode/
-.bin/
+bin/
+.env

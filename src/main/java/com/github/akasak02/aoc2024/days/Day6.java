@@ -9,11 +9,13 @@ public class Day6 extends DaySolution {
     private static record MoveRegister(Coord position, DirWrapper dir) {
         @Override
         public boolean equals(Object o) {
-            if(this == o)
+            if (this == o) {
                 return true;
-            if(this == null || this.getClass() != o.getClass())
+            }
+            if (o == null || getClass() != o.getClass()) {
                 return false;
-            MoveRegister mr = (MoveRegister)o;
+            }
+            MoveRegister mr = (MoveRegister) o;
             return (
                 this.position.y == mr.position.y 
                 && this.position.x == mr.position.x 
@@ -54,7 +56,7 @@ public class Day6 extends DaySolution {
         public boolean equals(Object o) {
             if(this == o)
                 return true;
-            if(this == null || this.getClass() != o.getClass())
+            if(o == null || getClass() != o.getClass())
                 return false;
             Coord c = (Coord)o;
             return (this.y == c.y && this.x == c.x);
